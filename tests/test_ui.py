@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
+
 
 @pytest.fixture(autouse=True)
 def disable_fragment_timer(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -17,7 +19,7 @@ def test_dashboard_starts_without_exception(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("MUSIC_DNA_AGENT_DATA_DIR", str(tmp_path))
-    app = AppTest.from_file("app.py").run(timeout=20)
+    app = AppTest.from_file(APP_PATH).run(timeout=20)
 
     assert not app.exception
     assert app.title[0].value == "首页 Dashboard"
@@ -31,7 +33,7 @@ def test_user_can_open_analysis_and_add_multiple_songs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("MUSIC_DNA_AGENT_DATA_DIR", str(tmp_path))
-    app = AppTest.from_file("app.py").run(timeout=20)
+    app = AppTest.from_file(APP_PATH).run(timeout=20)
 
     navigation = next(radio for radio in app.radio if radio.label == "Navigation / 导航")
     navigation.set_value("analyze").run(timeout=20)
@@ -71,7 +73,7 @@ def test_language_can_switch_to_english(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("MUSIC_DNA_AGENT_DATA_DIR", str(tmp_path))
-    app = AppTest.from_file("app.py").run(timeout=20)
+    app = AppTest.from_file(APP_PATH).run(timeout=20)
 
     app.selectbox[0].set_value("English").run(timeout=20)
 
