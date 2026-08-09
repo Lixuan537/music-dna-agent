@@ -1,0 +1,17 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+release/
+*.egg-info/
+*.spec
+!packaging/music-dna-agent.spec
+.env
+.env.*
+.streamlit/secrets.toml
