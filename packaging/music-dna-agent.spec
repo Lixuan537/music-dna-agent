@@ -59,7 +59,7 @@ if sys.platform == "darwin":
         info_plist={
             "CFBundleName": "Music DNA Agent",
             "CFBundleDisplayName": "Music DNA Agent",
-            "CFBundleShortVersionString": "0.2.1",
+            "CFBundleShortVersionString": "0.2.2",
             "NSHighResolutionCapable": True,
         },
     )

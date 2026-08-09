@@ -22,6 +22,8 @@ if [ ! -d "$app_path" ]; then
   exit 1
 fi
 
+sh packaging/install-macos-control-window.sh "$app_path"
+
 mkdir -p release
 ditto "$app_path" "$staging_dir/Music DNA Agent.app"
 ln -s /Applications "$staging_dir/Applications"
