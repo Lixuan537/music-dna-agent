@@ -57,6 +57,9 @@ jobs:
       - name: Build macOS DMG
         if: runner.os == 'macOS'
         run: sh packaging/create-dmg.sh
+      - name: Verify macOS installer contents
+        if: runner.os == 'macOS'
+        run: sh packaging/verify-macos-release.sh release/*.dmg
       - uses: actions/upload-artifact@v5
         with:
           name: ${{ matrix.artifact }}

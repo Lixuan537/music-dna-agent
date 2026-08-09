@@ -1,0 +1,30 @@
+Music DNA Agent - macOS 安装说明 / Installation Guide
+============================================================
+
+中文
+----
+1. 把“Music DNA Agent”拖到“Applications”文件夹。
+2. 在“应用程序”文件夹中双击 Music DNA Agent。
+3. 如果 macOS 显示 Apple 无法验证该应用：
+   - 点击“完成”，不要点击“移到废纸篓”。
+   - 打开苹果菜单 > 系统设置 > 隐私与安全性。
+   - 向下滚动到“安全性”，点击“仍要打开”。
+   - 输入 Mac 登录密码，再次点击“打开”。
+4. 之后可以像普通应用一样双击打开。
+
+“仍要打开”按钮仅在尝试打开应用后的约一小时内显示。
+这是未完成 Apple Developer ID 签名和公证的 Beta 测试版。
+
+English
+-------
+1. Drag "Music DNA Agent" onto the "Applications" folder.
+2. Open Music DNA Agent from your Applications folder.
+3. If macOS says Apple cannot verify the app:
+   - Click Done. Do not click Move to Trash.
+   - Open Apple menu > System Settings > Privacy & Security.
+   - Scroll to Security and click Open Anyway.
+   - Enter your Mac password, then confirm Open.
+4. Future launches work like any other application.
+
+The Open Anyway button is available for about one hour after the blocked launch.
+This is a Beta build without Apple Developer ID signing and notarization.
