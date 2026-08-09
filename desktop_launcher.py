@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import multiprocessing
+import os
 import socket
 import sys
 import threading
@@ -21,6 +22,22 @@ def _available_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as candidate:
         candidate.bind(("127.0.0.1", 0))
         return int(candidate.getsockname()[1])
+
+
+def _configured_port() -> int:
+    configured = os.environ.get("MUSIC_DNA_AGENT_PORT")
+    if not configured:
+        return _available_port()
+    port = int(configured)
+    if not 1 <= port <= 65535:
+        raise ValueError("MUSIC_DNA_AGENT_PORT must be between 1 and 65535")
+    return port
+
+
+def _write_service_url(url: str) -> None:
+    destination = os.environ.get("MUSIC_DNA_AGENT_PORT_FILE")
+    if destination:
+        Path(destination).write_text(url, encoding="utf-8")
 
 
 def _open_when_ready(url: str, timeout_seconds: int = 45) -> None:
@@ -42,9 +59,11 @@ def main() -> None:
     app_path = _application_root() / "app.py"
     if not app_path.exists():
         raise FileNotFoundError(f"Application entry point was not bundled: {app_path}")
-    port = _available_port()
+    port = _configured_port()
     url = f"http://127.0.0.1:{port}"
-    threading.Thread(target=_open_when_ready, args=(url,), daemon=True).start()
+    _write_service_url(url)
+    if os.environ.get("MUSIC_DNA_AGENT_SKIP_BROWSER") != "1":
+        threading.Thread(target=_open_when_ready, args=(url,), daemon=True).start()
     sys.argv = [
         "streamlit",
         "run",
