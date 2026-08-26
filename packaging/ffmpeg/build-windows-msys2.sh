@@ -49,7 +49,6 @@ popd >/dev/null
 
 lame_static_library="$prefix/lib/libmp3lame.a"
 lame_header="$prefix/include/lame/lame.h"
-lame_pkgconfig_dir="$prefix/lib/pkgconfig"
 [[ -f "$lame_static_library" ]] || {
   echo "LAME static library was not installed: $lame_static_library" >&2
   exit 1
@@ -58,25 +57,12 @@ lame_pkgconfig_dir="$prefix/lib/pkgconfig"
   echo "LAME public header was not installed: $lame_header" >&2
   exit 1
 }
-[[ -d "$lame_pkgconfig_dir" ]] || {
-  echo "LAME pkg-config directory was not installed: $lame_pkgconfig_dir" >&2
-  exit 1
-}
-lame_pkgconfig_name="$(
-  find "$lame_pkgconfig_dir" -maxdepth 1 -type f -name '*.pc' -print \
-    | sed -n '1{s#.*/##;s#\.pc$##;p;}'
-)"
-[[ -n "$lame_pkgconfig_name" ]] || {
-  echo "LAME pkg-config metadata was not installed." >&2
-  exit 1
-}
-PKG_CONFIG_PATH="$lame_pkgconfig_dir" pkg-config --modversion "$lame_pkgconfig_name"
-PKG_CONFIG_PATH="$lame_pkgconfig_dir" pkg-config --libs "$lame_pkgconfig_name"
-PKG_CONFIG_PATH="$lame_pkgconfig_dir" pkg-config --cflags "$lame_pkgconfig_name"
+echo "LAME_LIBRARY=$lame_static_library"
+echo "LAME_HEADER=$lame_header"
 
 tar -xf "$build_root/ffmpeg.tar.xz" -C "$build_root"
 pushd "$build_root/ffmpeg-$FFMPEG_VERSION" >/dev/null
-PKG_CONFIG_PATH="$prefix/lib/pkgconfig" ./configure \
+if ! ./configure \
   --prefix="$prefix" \
   --target-os=mingw32 \
   --arch=x86_64 \
@@ -91,7 +77,13 @@ PKG_CONFIG_PATH="$prefix/lib/pkgconfig" ./configure \
   --disable-autodetect \
   --enable-libmp3lame \
   --extra-cflags="-O2 -I$prefix/include" \
-  --extra-ldflags="-L$prefix/lib"
+  --extra-ldflags="-L$prefix/lib"; then
+  echo "FFmpeg configure failed. Safe config.log tail follows." >&2
+  if [[ -f "ffbuild/config.log" ]]; then
+    tail -n 80 "ffbuild/config.log" >&2
+  fi
+  exit 1
+fi
 make -j"${NUMBER_OF_PROCESSORS:-2}"
 popd >/dev/null
 

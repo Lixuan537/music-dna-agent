@@ -115,11 +115,15 @@ def test_windows_lame_build_is_library_only_and_verified_before_ffmpeg() -> None
     assert "--disable-frontend" not in macos
     assert 'lame_static_library="$prefix/lib/libmp3lame.a"' in windows
     assert 'lame_header="$prefix/include/lame/lame.h"' in windows
-    assert "pkg-config --modversion" in windows
-    assert "pkg-config --libs" in windows
-    assert "pkg-config --cflags" in windows
+    assert "LAME_LIBRARY=$lame_static_library" in windows
+    assert "LAME_HEADER=$lame_header" in windows
+    assert "LAME pkg-config directory was not installed" not in windows
+    assert 'PKG_CONFIG_PATH="$prefix/lib/pkgconfig"' not in windows
     assert "lame.exe" not in windows
     assert "--enable-libmp3lame" in windows
+    assert '--extra-cflags="-O2 -I$prefix/include"' in windows
+    assert '--extra-ldflags="-L$prefix/lib"' in windows
+    assert 'tail -n 80 "ffbuild/config.log"' in windows
     assert 'readonly LAME_VERSION="3.100"' in windows
     assert (
         'readonly LAME_SHA256="ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e"'
