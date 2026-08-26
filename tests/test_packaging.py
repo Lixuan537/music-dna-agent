@@ -81,6 +81,28 @@ def test_full_dispatch_and_existing_events_keep_installer_flow() -> None:
     assert "startsWith(github.ref, 'refs/tags/v')" in workflow
 
 
+def test_native_ffmpeg_toolchains_are_explicit_and_preflighted() -> None:
+    workflow = (PROJECT_ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    macos = (PROJECT_ROOT / "packaging" / "ffmpeg" / "build-macos.sh").read_text()
+    windows = (
+        PROJECT_ROOT / "packaging" / "ffmpeg" / "build-windows-msys2.sh"
+    ).read_text()
+
+    assert "Install Intel FFmpeg assembler" in workflow
+    assert "matrix.architecture == 'x86_64'" in workflow
+    assert "brew install nasm" in workflow
+    assert "mingw-w64-x86_64-python" in workflow
+    assert "mingw-w64-x86_64-nasm" in workflow
+    assert "pkg-config --version" in macos
+    assert "python3 --version" in macos
+    assert "nasm -v" in macos
+    assert "gcc --version" in windows
+    assert "python --version" in windows
+    assert "which python" in windows
+    assert "pkg-config --version" in windows
+    assert "nasm -v" in windows
+
+
 def test_windows_release_verifier_checks_config_ffmpeg_and_version() -> None:
     verifier = (
         PROJECT_ROOT / "packaging" / "verify-windows-release.ps1"

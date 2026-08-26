@@ -65,6 +65,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
+      - name: Install Intel FFmpeg assembler
+        if: runner.os == 'macOS' && matrix.architecture == 'x86_64'
+        run: |
+          brew install nasm
+          nasm -v
       - name: Build native macOS FFmpeg from pinned sources
         if: runner.os == 'macOS'
         run: bash packaging/ffmpeg/build-macos.sh "${{ matrix.architecture }}"
@@ -79,7 +84,9 @@ jobs:
             curl
             make
             mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-nasm
             mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-python
       - name: Build Windows x64 FFmpeg from pinned sources
         if: runner.os == 'Windows'
         shell: msys2 {0}

@@ -14,9 +14,14 @@ if [[ "${MSYSTEM:-}" != "MINGW64" ]] || [[ "$(uname -m)" != "x86_64" ]]; then
 fi
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-for command in curl tar make x86_64-w64-mingw32-gcc python; do
+for command in curl tar make gcc x86_64-w64-mingw32-gcc nasm python pkg-config; do
   command -v "$command" >/dev/null || { echo "Missing MSYS2 build tool: $command" >&2; exit 1; }
 done
+gcc --version
+python --version
+which python
+pkg-config --version
+nasm -v
 
 build_root="$(mktemp -d -t music-dna-ffmpeg-windows.XXXXXX)"
 trap 'rm -rf "$build_root"' EXIT INT TERM

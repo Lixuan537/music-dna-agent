@@ -21,9 +21,19 @@ if [[ "$requested_arch" != "$native_arch" ]]; then
   exit 1
 fi
 
-for command in curl tar make clang python3; do
+required_commands=(curl tar make clang python3 pkg-config)
+if [[ "$native_arch" == "x86_64" ]]; then
+  required_commands+=(nasm)
+fi
+for command in "${required_commands[@]}"; do
   command -v "$command" >/dev/null || { echo "Missing build tool: $command" >&2; exit 1; }
 done
+clang --version
+python3 --version
+pkg-config --version
+if [[ "$native_arch" == "x86_64" ]]; then
+  nasm -v
+fi
 
 build_root="$(mktemp -d "${TMPDIR:-/tmp}/music-dna-ffmpeg-macos.XXXXXX")"
 trap 'rm -rf "$build_root"' EXIT INT TERM
