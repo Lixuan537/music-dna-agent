@@ -40,11 +40,39 @@ pushd "$build_root/lame-$LAME_VERSION" >/dev/null
 ./configure \
   --host=x86_64-w64-mingw32 \
   --prefix="$prefix" \
+  --disable-frontend \
   --disable-shared \
   --enable-static
 make -j"${NUMBER_OF_PROCESSORS:-2}"
 make install
 popd >/dev/null
+
+lame_static_library="$prefix/lib/libmp3lame.a"
+lame_header="$prefix/include/lame/lame.h"
+lame_pkgconfig_dir="$prefix/lib/pkgconfig"
+[[ -f "$lame_static_library" ]] || {
+  echo "LAME static library was not installed: $lame_static_library" >&2
+  exit 1
+}
+[[ -f "$lame_header" ]] || {
+  echo "LAME public header was not installed: $lame_header" >&2
+  exit 1
+}
+[[ -d "$lame_pkgconfig_dir" ]] || {
+  echo "LAME pkg-config directory was not installed: $lame_pkgconfig_dir" >&2
+  exit 1
+}
+lame_pkgconfig_name="$(
+  find "$lame_pkgconfig_dir" -maxdepth 1 -type f -name '*.pc' -print \
+    | sed -n '1{s#.*/##;s#\.pc$##;p;}'
+)"
+[[ -n "$lame_pkgconfig_name" ]] || {
+  echo "LAME pkg-config metadata was not installed." >&2
+  exit 1
+}
+PKG_CONFIG_PATH="$lame_pkgconfig_dir" pkg-config --modversion "$lame_pkgconfig_name"
+PKG_CONFIG_PATH="$lame_pkgconfig_dir" pkg-config --libs "$lame_pkgconfig_name"
+PKG_CONFIG_PATH="$lame_pkgconfig_dir" pkg-config --cflags "$lame_pkgconfig_name"
 
 tar -xf "$build_root/ffmpeg.tar.xz" -C "$build_root"
 pushd "$build_root/ffmpeg-$FFMPEG_VERSION" >/dev/null

@@ -103,6 +103,32 @@ def test_native_ffmpeg_toolchains_are_explicit_and_preflighted() -> None:
     assert "nasm -v" in windows
 
 
+def test_windows_lame_build_is_library_only_and_verified_before_ffmpeg() -> None:
+    windows = (
+        PROJECT_ROOT / "packaging" / "ffmpeg" / "build-windows-msys2.sh"
+    ).read_text(encoding="utf-8")
+    macos = (
+        PROJECT_ROOT / "packaging" / "ffmpeg" / "build-macos.sh"
+    ).read_text(encoding="utf-8")
+
+    assert "--disable-frontend" in windows
+    assert "--disable-frontend" not in macos
+    assert 'lame_static_library="$prefix/lib/libmp3lame.a"' in windows
+    assert 'lame_header="$prefix/include/lame/lame.h"' in windows
+    assert "pkg-config --modversion" in windows
+    assert "pkg-config --libs" in windows
+    assert "pkg-config --cflags" in windows
+    assert "lame.exe" not in windows
+    assert "--enable-libmp3lame" in windows
+    assert 'readonly LAME_VERSION="3.100"' in windows
+    assert (
+        'readonly LAME_SHA256="ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e"'
+        in windows
+    )
+    assert "--enable-gpl" not in windows
+    assert "--enable-nonfree" not in windows
+
+
 def test_windows_release_verifier_checks_config_ffmpeg_and_version() -> None:
     verifier = (
         PROJECT_ROOT / "packaging" / "verify-windows-release.ps1"
