@@ -52,15 +52,50 @@ def test_audio_prompt_separates_bpm_and_negative_fields() -> None:
     prompt = generate_audio_suno_prompt(dna, 115, "回到故乡")
     negative_prompt = generate_audio_negative_prompt(dna)
 
-    assert "Tempo: 115 BPM" in prompt
+    assert "Tempo: Estimated 115 BPM" in prompt
     assert "Negative:" not in prompt
     assert "Lyrics:" in prompt
     assert "no muddy mix" in negative_prompt
+    assert dna.instrument not in prompt
+    for unsupported_claim in (
+        "intimate verses",
+        "gradual emotional lift",
+        "fuller final chorus",
+        "clear lead vocal",
+        "natural room depth",
+        "Verse",
+        "Chorus",
+        "Bridge",
+    ):
+        assert unsupported_claim not in prompt
+
+
+def test_audio_prompt_handles_unknown_fields_without_inventing_details() -> None:
+    dna = analyze_song(
+        SongReference("未知参考", ""),
+        AnalysisContext(target_age="25–34", usage="个人创作", theme=""),
+    )
+
+    prompt = generate_audio_suno_prompt(dna, 96, "")
+
+    assert prompt == "Tempo: Estimated 96 BPM"
+
+
+def test_original_prompt_keeps_existing_creative_production_rules() -> None:
+    dna = analyze_song(
+        SongReference("普通的一天", ""),
+        AnalysisContext(target_age="25–34", usage="个人创作", theme=""),
+    )
+
+    prompt = generate_suno_prompt(dna)
+
+    assert "intimate verses" in prompt
+    assert "clear lead vocal" in prompt
 
 
 def test_prompt_quality_reports_incomplete_or_mixed_prompts() -> None:
     report = evaluate_suno_prompt("Style: pop\nNegative: no guitars")
 
     assert report.score < 50
-    assert "Tempo:" in report.missing_fields
+    assert not report.missing_fields
     assert any("separate" in warning for warning in report.warnings)

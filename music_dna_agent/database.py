@@ -39,7 +39,7 @@ def get_database_path() -> Path:
 
 
 def initialize_database(database_path: Path | None = None) -> Path:
-    """Create the application database and projects table when missing."""
+    """Create or safely extend the application database schema."""
     resolved_path = database_path or get_database_path()
     resolved_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -58,6 +58,19 @@ def initialize_database(database_path: Path | None = None) -> Path:
                 suno_prompt TEXT NOT NULL DEFAULT '',
                 lyrics_json TEXT NOT NULL DEFAULT '{}',
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS templates (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL COLLATE NOCASE,
+                template_type TEXT NOT NULL DEFAULT 'original_music',
+                payload_json TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(name, template_type)
             )
             """
         )

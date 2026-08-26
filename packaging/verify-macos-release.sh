@@ -33,6 +33,8 @@ app_path="$mount_dir/Music DNA Agent.app"
 applications_link="$mount_dir/Applications"
 executable="$app_path/Contents/MacOS/Music DNA Agent"
 server_executable="$app_path/Contents/MacOS/Music DNA Agent Server"
+ffmpeg_executable="$app_path/Contents/Resources/resources/ffmpeg/ffmpeg"
+ffmpeg_manifest="$app_path/Contents/Resources/resources/ffmpeg/manifest.json"
 
 test -d "$app_path"
 test -L "$applications_link"
@@ -40,19 +42,34 @@ test "$(readlink "$applications_link")" = "/Applications"
 test -f "$mount_dir/安装说明 Installation Guide.txt"
 test -x "$executable"
 test -x "$server_executable"
+test -x "$ffmpeg_executable"
+test -f "$ffmpeg_manifest"
+python packaging/verify_release_config.py "$app_path" \
+  --expected-url "https://api.musicdnaai.com"
 codesign --verify --deep --strict "$app_path"
+
+bundle_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' \
+  "$app_path/Contents/Info.plist")"
+test "$bundle_version" = "0.3.0"
 
 case "$(uname -m)" in
   x86_64)
     file "$executable" | grep -q "x86_64"
     file "$server_executable" | grep -q "x86_64"
+    ffmpeg_architecture="x86_64"
     ;;
   arm64)
     file "$executable" | grep -q "arm64"
     file "$server_executable" | grep -q "arm64"
+    ffmpeg_architecture="arm64"
     ;;
   *) echo "Unsupported verification architecture: $(uname -m)" >&2; exit 1 ;;
 esac
+
+python packaging/ffmpeg/verify_binary.py "$ffmpeg_executable" \
+  --manifest "$ffmpeg_manifest" \
+  --platform macos \
+  --architecture "$ffmpeg_architecture"
 
 MUSIC_DNA_AGENT_SKIP_BROWSER=1 \
 MUSIC_DNA_AGENT_PORT_FILE="$port_file" \

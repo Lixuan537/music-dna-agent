@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from music_dna_agent.analyzer import AnalysisContext, MusicDNA, SongReference
+from music_dna_agent.prompt_quality import analyze_prompt_quality
 
 REQUIRED_PROMPT_FIELDS = (
     "Style:",
@@ -74,15 +75,15 @@ def _production_direction(dna: MusicDNA) -> tuple[str, str]:
 
 
 def evaluate_suno_prompt(prompt: str) -> PromptQualityReport:
-    """Score field completeness and common copy-to-Suno mistakes."""
-    missing = tuple(field for field in REQUIRED_PROMPT_FIELDS if field not in prompt)
-    warnings: list[str] = []
-    if "Negative:" in prompt:
-        warnings.append("Negative items must stay in the separate Negative Prompt box.")
-    if len(prompt.split()) < 45:
-        warnings.append("Prompt may be too vague; add production and arrangement detail.")
-    score = max(0, 100 - len(missing) * 10 - len(warnings) * 10)
-    return PromptQualityReport(score=score, missing_fields=missing, warnings=tuple(warnings))
+    """Compatibility facade over the explainable local quality analyzer."""
+    analysis = analyze_prompt_quality(prompt)
+    missing = REQUIRED_PROMPT_FIELDS if not analysis.recognized.has_core_information() else ()
+    score = max(0, 100 - len(analysis.suggestions) * 10 - len(analysis.warnings) * 10)
+    return PromptQualityReport(
+        score=score,
+        missing_fields=missing,
+        warnings=analysis.warnings,
+    )
 
 
 def generate_suno_prompt(dna: MusicDNA) -> str:
@@ -103,22 +104,16 @@ def generate_suno_prompt(dna: MusicDNA) -> str:
 
 
 def generate_audio_suno_prompt(dna: MusicDNA, bpm: float, transcript: str) -> str:
-    """Build a copy-ready Suno prompt from uploaded-audio analysis."""
-    dynamics, production = _production_direction(dna)
-    lyric_note = "preserve the recognized Mandarin lyric theme" if transcript else "instrumental"
-    return "\n".join(
-        [
-            f"Style: {dna.genre}",
-            f"Tempo: {bpm:.0f} BPM",
-            f"Vocal: {dna.vocal}",
-            f"Instrumentation: {dna.instrument}",
-            f"Mood: {dna.emotion}",
-            f"Arrangement: {dna.structure}",
-            f"Dynamics: {dynamics}",
-            f"Production: {production}",
-            f"Lyrics: {lyric_note}",
-        ]
-    )
+    """Build a conservative prompt using only evidence from lightweight audio analysis."""
+    lines = [f"Tempo: Estimated {bpm:.0f} BPM"]
+    if transcript.strip():
+        lines.extend(
+            [
+                "Vocal: Transcribable lyrical content is present; vocal character is uncertain",
+                "Lyrics: Preserve the detected lyrical theme without copying source lyrics",
+            ]
+        )
+    return "\n".join(lines)
 
 
 def generate_audio_negative_prompt(dna: MusicDNA) -> str:

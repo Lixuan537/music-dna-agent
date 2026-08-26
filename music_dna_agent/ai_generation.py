@@ -1,11 +1,11 @@
-"""Optional OpenAI-backed original music generation."""
+"""Optional provider-backed original music generation."""
 
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Protocol
 
+from music_dna_agent.ai_provider import AIProviderConfig, AIUsage, generate_text
 from music_dna_agent.analyzer import AnalysisContext, SongReference
 
 
@@ -20,20 +20,10 @@ class AIOriginalResult:
     suno_prompt: str
     negative_prompt: str
     lyrics: list[AILyricDraft]
+    usage: AIUsage | None = None
 
 
-class ResponsesLike(Protocol):
-    output_text: str
-
-
-def _create_client(api_key: str):
-    """Import the optional online SDK only when the user actually supplies a key."""
-    from openai import OpenAI
-
-    return OpenAI(api_key=api_key)
-
-
-def _parse_result(output_text: str) -> AIOriginalResult:
+def _parse_result(output_text: str, usage: AIUsage | None = None) -> AIOriginalResult:
     cleaned = output_text.strip()
     if cleaned.startswith("```"):
         cleaned = cleaned.split("\n", 1)[1].rsplit("```", 1)[0]
@@ -48,19 +38,17 @@ def _parse_result(output_text: str) -> AIOriginalResult:
         suno_prompt=payload["suno_prompt"],
         negative_prompt=payload["negative_prompt"],
         lyrics=lyrics,
+        usage=usage,
     )
 
 
 def generate_original_with_ai(
-    api_key: str,
-    model: str,
+    config: AIProviderConfig,
     song: SongReference,
     context: AnalysisContext,
     previous_lyrics: list[AILyricDraft] | None = None,
 ) -> AIOriginalResult:
     """Generate a Suno prompt, negative prompt, and exactly two complete lyrics."""
-    if not api_key.strip():
-        raise ValueError("OpenAI API Key is required.")
     previous_note = ""
     if previous_lyrics:
         previous_titles = ", ".join(draft.title for draft in previous_lyrics)
@@ -91,10 +79,5 @@ Avoid clichés, filler, imitation of existing songs,
 artist names, copyrighted lyric lines, excessive slogans, and awkward translated Chinese.
 {previous_note}
 """.strip()
-    client = _create_client(api_key)
-    response: ResponsesLike = client.responses.create(
-        model=model,
-        reasoning={"effort": "medium"},
-        input=prompt,
-    )
-    return _parse_result(response.output_text)
+    response = generate_text(config, prompt)
+    return _parse_result(response.text, response.usage)

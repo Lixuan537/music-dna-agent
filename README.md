@@ -1,16 +1,85 @@
 # Music DNA Agent
 
-Music DNA Agent 是一个本地运行的音乐创作辅助工具。V0.1 使用 Python、Streamlit
-和 SQLite。真实音频分析不需要 API Key；原创音乐可以选择本地规则，或由用户自行填写
-OpenAI API Key 获得更深入的生成结果。
+上传参考歌曲，理解它的音乐 DNA，并生成可直接用于 Suno 的专业提示词和原创歌词。
 
-## 当前进度
+> 当前候选版本：Music DNA Agent V0.3.0 Beta 1。AI 云端功能处于邀请测试阶段，
+> 需要邀请码、网络和可用的 Music DNA Cloud Gateway。
 
-V0.2 发布准备：建立桌面启动器、Windows/macOS 自动构建和发布检查，同时将 Suno Prompt
-升级为包含节奏、声线、编曲、动态与制作质感的结构化创作指令。当前仍为未签名测试版，
-只有完成三种真实设备安装验收后才应公开推广。
+## 核心能力
 
-## 本地启动
+### AI 音乐理解
+
+用结构化 Music DNA 描述参考歌曲的曲风、人声、乐器、节奏、情绪、氛围、编曲、
+歌曲结构、制作特点以及地域/文化影响。不可靠的信息会保持不确定，不为了填满字段而猜测。
+
+### Professional Suno Prompt
+
+把可靠的分析结果整理成精炼英文 Prompt，可直接复制到 Suno 的 Styles 区域。
+
+### 中文完整参考
+
+为中文用户解释英文 Prompt 的音乐含义；中文解释不需要复制到 Suno。
+
+### 五版完整原创歌词
+
+- 结构贴合版
+- 押韵工整版
+- 自然去 AI 感版
+- 副歌记忆点版
+- 艺术表达版
+
+歌词会参考歌曲结构和 Lyric DNA，但必须保持原创，不复制参考歌曲歌词。
+
+### 本地基础分析与结果恢复
+
+软件可在本地完成基础声学分析和 Whisper 歌词转写。已创建的云端任务使用幂等请求和
+本地 Job Reference，关闭再打开后可恢复进行中或已完成的结果。
+
+## 新手使用流程
+
+1. 安装并打开 Music DNA Agent。
+2. 上传一首参考歌曲。
+3. 点击“开始分析歌曲”完成本地分析。
+4. 输入 Beta 邀请码并运行 AI 深度分析。
+5. 查看 Music DNA 和中文参考。
+6. 复制 Professional Suno Prompt 到 Suno Styles。
+7. 生成五版完整原创歌词。
+8. 选择喜欢的版本复制到 Suno。
+
+## Connected Cloud Beta
+
+- AI 云端功能当前需要邀请码。
+- 普通 Connected Cloud 用户不需要自己的百炼 API Key。
+- AI Provider credentials 只由服务端管理，不进入 Desktop 或安装包。
+- Audio AI 在 Beta 期间有每日额度；额度可能随测试运营调整，不承诺永久免费。
+- AI 分析可能出错，仍需结合人工听感判断。
+- 原创音乐页面的自有 OpenAI/百炼 Key 是高级开发者能力，不是普通用户使用 AI 深度分析的必需步骤。
+
+## 隐私说明
+
+### 本地基础分析
+
+基础声学分析、文件校验和 Whisper 转写默认在本机执行。Whisper 模型首次使用可能需要
+联网下载。
+
+### AI 深度分析
+
+只有用户主动点击 AI 深度分析后，当前歌曲才会在本地进行必要的临时优化，然后将分析副本
+发送到 Music DNA Cloud Gateway，再由服务端配置的云端 AI 服务分析。
+
+- 原始音频不会被修改。
+- Desktop 临时分析副本在使用后清理。
+- Gateway 临时音频在处理后清理。
+- Beta 分析结果默认保留 90 天，用于重启恢复。
+- 匿名 installation 标识用于邀请注册、额度和结果恢复。
+- API Key 、原始音频和临时文件不写入模板。
+
+## 安装
+
+请参考 [安装指南](docs/INSTALL.md)。当前 Beta 安装包尚未完成 Windows 商业签名或 macOS
+Developer ID 签名和 Apple 公证，只应从项目官方 GitHub Releases 下载并核对 SHA-256。
+
+## Developer Setup
 
 ```bash
 python3 -m venv .venv
@@ -19,53 +88,11 @@ python -m pip install -e '.[dev]'
 streamlit run app.py
 ```
 
-浏览器会自动打开 `http://localhost:8501`。停止软件时，在终端按 `Control + C`。
+本地 Gateway 默认为 `http://127.0.0.1:8765`。生产安装包使用公开的 HTTPS release config；
+开发者仍可用 `MUSIC_DNA_GATEWAY_URL` 覆盖。Gateway 服务器部署见
+[`deploy/gateway/README.md`](deploy/gateway/README.md)。
 
-如果终端显示 `You can now view your Streamlit app in your browser`，但浏览器没有自动
-弹出，请保持终端运行，并在 Safari 或 Chrome 地址栏输入 `http://localhost:8501`。
-终端里的 LibreSSL 或 Watchdog 提示不影响本地使用。
-
-## 基本使用
-
-1. 在左侧选择 `中文` 或 `English`。
-2. 点击“音乐工作台 Music Studio”。
-3. “分析音乐”：拖入 1–5 个音频；如有正确歌词，可直接粘贴，或在“上传准确歌词”
-   中上传 `.txt`、`.lrc`、`.md`、`.srt`、`.docx` 文件，再点击“分析上传音乐”。
-   分析进入本地后台任务后可以切换页面，进度会显示在侧栏。
-4. “原创音乐”：填写创作想法，点击“生成原创歌曲提示词”；结果包含 Suno Prompt、
-   独立禁止提示词和两版完整歌词，可点击“重新生成两版歌词”。
-5. 若要启用 AI 深度生成，在“AI 模型设置”中粘贴自己的 OpenAI API Key。Key 只保留
-   在当前运行内存，不写入数据库；留空会自动使用免费的本地规则。
-
-每个文件最大 100MB，文件只在本机临时处理，不会上传或保存原音频。程序会实际解码
-波形并估算 BPM，同时保守判断纯干声或混合音频；界面不再显示没有创作价值的声学指标。
-无法从波形可靠确认具体乐器时不会虚构乐器名称。
-
-歌词通过本地 faster-whisper `small` 模型转写。模型首次使用需要下载数百 MB，之后可
-离线运行。演唱歌词比普通讲话更难识别，转写结果应当人工校对。程序从识别文字中提取
-短主题词，再生成五版新歌词草案，不大段复刻原歌词。
-
-上传的准确歌词不会关闭本地识别：软件会同时保留识别结果，但生成歌词时优先参考准确
-歌词；未上传时才使用识别歌词。批量分析时，请让歌词和音频使用相同的文件名主体，例如
-`回家.mp3` 对应 `回家.lrc`。只有一首歌和一个歌词文件时，文件名不同也会自动匹配。
-LRC 时间戳和常见元数据会在本机自动清理。
-
-分析结果底部仍可粘贴或重新上传歌词，再点击“根据准确歌词重新分析”。这一步会复用已
-完成的声学结果，不会重复解码音频或再次运行 Whisper。Suno 风格提示词与禁止提示词使用
-两个独立复制框，避免把禁止项误存到 Styles。
-
-上传后的第一首歌曲会进入侧栏“后台播放器”。在首页、分析音乐和原创音乐之间切换时，
-播放器仍保留在侧栏。后台分析仅保证软件仍在运行时跨页面继续；退出软件会终止尚未完成
-的内存任务，跨重启恢复将在后续持久化任务阶段实现。
-
-AI 模式只在点击生成时发送原创音乐表单中的文字，不发送上传的音频。默认模型为
-`gpt-5.6-terra`，也可选择成本更低的 `gpt-5.6-luna`。API 调用可能产生费用，请在
-OpenAI 控制台自行设置用量限制；不要把 Key 发给他人或提交到 GitHub。
-
-右上角属于 Streamlit 的系统菜单，不是 Music DNA Agent 的分析按钮；项目已将该工具栏
-设为最简模式。正式安装包阶段会继续隐藏不需要的开发入口。
-
-## 检查项目
+检查命令：
 
 ```bash
 pytest
@@ -73,13 +100,13 @@ ruff check .
 python packaging/smoke_test.py
 ```
 
-安装包构建和发布步骤见 [安装指南](docs/INSTALL.md) 与
-[发布检查清单](docs/RELEASE_CHECKLIST.md)。
-
 ## 数据位置
 
-- macOS：`~/Library/Application Support/Music DNA Agent/music-dna-agent.sqlite3`
-- Windows：`%LOCALAPPDATA%\Music DNA Agent\music-dna-agent.sqlite3`
-- Linux：`$XDG_DATA_HOME/music-dna-agent/music-dna-agent.sqlite3`
+- macOS：`~/Library/Application Support/Music DNA Agent/`
+- Windows：`%LOCALAPPDATA%\\Music DNA Agent\\`
+- Linux：`$XDG_DATA_HOME/music-dna-agent/`
 
-不要把真实数据库提交到 GitHub。
+不要将数据库、installation token、真实音频、歌词或密钥提交到 GitHub。
+
+更新记录见 [CHANGELOG.md](CHANGELOG.md)，当前 Beta 说明见
+[`docs/release_notes/v0.3.0-beta.1.md`](docs/release_notes/v0.3.0-beta.1.md)。

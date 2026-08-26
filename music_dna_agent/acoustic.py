@@ -126,20 +126,28 @@ def analyze_waveform(
 def create_music_dna_from_audio(features: AcousticFeatures, has_lyrics: bool) -> MusicDNA:
     """Map measured features to cautious DNA statements without inventing instruments."""
     if features.sound_profile == "dry_vocal":
-        genre = "Dry vocal / a cappella reference"
-        vocal = "Solo vocal is dominant; phrasing and melody should lead the arrangement"
+        genre = "Possible dry-vocal reference based on the file name; verify manually"
+        vocal = "Lyrical content appears present; vocal character is uncertain"
         instrument = "No reliable accompaniment detected; no specific instrument is claimed"
     else:
         genre = "Mixed audio reference; genre requires human confirmation"
         vocal = (
-            "Vocal content detected through transcription"
+            "Transcribable lyrical content detected; vocal character is uncertain"
             if has_lyrics
-            else "No reliable vocal conclusion from the current analysis"
+            else "Vocal presence and character are uncertain from the current analysis"
         )
         instrument = "Accompaniment may be present; specific instruments cannot be confirmed"
 
-    energy = "energetic" if features.loudness_dbfs > -16 else "restrained"
-    clarity = "bright" if features.spectral_centroid_hz > 2200 else "warm"
+    overall_level = (
+        "higher measured overall level"
+        if features.loudness_dbfs > -16
+        else "lower measured overall level"
+    )
+    spectral_balance = (
+        "brighter measured spectral balance"
+        if features.spectral_centroid_hz > 2200
+        else "warmer measured spectral balance"
+    )
     clipping_warning = (
         "Reduce clipping before production"
         if features.clipping_ratio > 0.005
@@ -147,13 +155,13 @@ def create_music_dna_from_audio(features: AcousticFeatures, has_lyrics: bool) ->
     )
     return MusicDNA(
         genre=genre,
-        emotion=f"Acoustically {energy} and {clarity}; lyric meaning should guide final emotion",
+        emotion=(
+            f"Acoustic profile: {overall_level}; {spectral_balance}. "
+            "Emotional mood is uncertain from acoustic analysis alone"
+        ),
         vocal=vocal,
         instrument=instrument,
-        structure=(
-            "Section boundaries require lyric and repetition review; "
-            "no fixed structure is invented"
-        ),
+        structure="Detailed section structure cannot be reliably confirmed",
         audience="Audience cannot be inferred reliably from waveform alone",
         negative_elements=clipping_warning,
     )

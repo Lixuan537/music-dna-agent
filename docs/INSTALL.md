@@ -1,48 +1,54 @@
-# Music DNA Agent 安装指南 / Installation Guide
+# Music DNA Agent V0.3.0 Beta 1 安装指南
 
-## 下载哪个文件
+## 选择安装包
 
-- Windows 10/11：`Music-DNA-Agent-Setup.exe`
-- Intel 处理器 Mac：`Music-DNA-Agent-Intel.dmg`
-- Apple M1/M2/M3/M4/M5 Mac：`Music-DNA-Agent-Apple-Silicon.dmg`
+- Windows 10/11 x64：`Music-DNA-Agent-v0.3.0-beta.1-windows-x64.exe`
+- Intel Mac：`Music-DNA-Agent-v0.3.0-beta.1-macos-intel.dmg`
+- Apple Silicon Mac：`Music-DNA-Agent-v0.3.0-beta.1-macos-arm64.dmg`
 
-不知道 Mac 芯片类型时，点击左上角苹果图标 → “关于本机”。“芯片”显示 Apple M 系列时
-下载 Apple Silicon；“处理器”显示 Intel 时下载 Intel。
+不知道 Mac 芯片时，打开苹果菜单 →“关于本机”。显示 Apple M 系列时选 Apple Silicon；
+显示 Intel 处理器时选 Intel。
 
-## 第一次打开
+只从项目官方 GitHub Release 下载，并使用 `SHA256SUMS.txt` 核对安装包。
 
-1. 安装并启动 Music DNA Agent。
-2. 软件会在本机启动分析服务，并自动打开默认浏览器。
-3. 第一次识别歌词时，需要联网下载本地 Whisper 模型；下载完成后可离线使用。
-4. 音乐和歌词默认只在这台电脑处理。
+## macOS Intel / Apple Silicon
 
-如果没有自动弹出页面，请在浏览器打开软件启动窗口中显示的本地地址。不要关闭正在运行
-的 Music DNA Agent，否则分析任务会停止。
+1. 打开对应 DMG。
+2. 将 Music DNA Agent 拖入 Applications。
+3. 从“应用程序”打开。
+4. 如 macOS 显示无法验证，点击“完成”，再打开“系统设置 → 隐私与安全性”，
+   仅对 Music DNA Agent 点击“仍要打开”。
 
-## Windows 未签名测试版
+不要执行全局 `xattr` 删除、禁用 Gatekeeper 或修改系统安全策略。
 
-V0.2 测试版暂未购买代码签名。Windows 可能显示 SmartScreen 提醒。只从项目官方
-GitHub Releases 页面下载，并用 `SHA256SUMS.txt` 核对文件。正式公开推广前应加入代码签名。
+## Windows x64
 
-## macOS 未签名测试版
+1. 运行 Windows x64 安装程序。
+2. 如 SmartScreen 警告，先核对 Release 来源和 SHA-256。
+3. 确认为官方 Beta 包后，选择“更多信息 → 仍要运行”。
 
-V0.2 Beta 暂未完成 Developer ID 签名和 Apple 公证。将应用拖到
-`Applications` 后，首次打开可能显示 Apple 无法验证应用是否包含恶意软件。
+## 首次使用
 
-1. 点击“完成”，不要点击“移到废纸篓”。
-2. 打开苹果菜单 → 系统设置 → 隐私与安全性。
-3. 向下滚动到“安全性”，点击“仍要打开”。
-4. 输入 Mac 登录密码，再次点击“打开”。
+1. 打开软件，等待本地页面自动打开。
+2. 上传参考歌曲并运行本地基础分析。
+3. 如有 Beta 邀请码，在“AI 深度分析”中完成首次连接。
+4. 后续打开同一安装时无需重复输入邀请码。
+5. Whisper 首次转写可能需要联网下载本地模型。
 
-“仍要打开”通常只在尝试打开后的约一小时内显示。只应对从项目官方
-GitHub Release 下载并且已核对 SHA-256 的文件使用这个例外。正式公开推广前应完成
-Developer ID 签名和 Apple 公证。
+Connected Cloud 用户不需要百炼 API Key。服务器密钥不会进入 Desktop。
+
+## 网络与隐私
+
+- 本地基础分析和 Whisper 在电脑上执行。
+- 只有主动点击 AI 深度分析后，必要的音频副本才会发送到 Cloud Gateway。
+- 临时音频处理后清理；Beta 分析结果默认保留 90 天以支持重启恢复。
+- AI Cloud Beta 需要网络、邀请码和可用额度。
 
 ## 数据与卸载
 
-卸载应用不会自动删除历史数据库：
+卸载应用不会自动删除历史数据：
 
 - macOS：`~/Library/Application Support/Music DNA Agent/`
-- Windows：`%LOCALAPPDATA%\Music DNA Agent\`
+- Windows：`%LOCALAPPDATA%\\Music DNA Agent\\`
 
-这样升级软件不会覆盖历史。需要彻底清除数据时，应先导出项目，再手动删除上述目录。
+如需彻底清除，先确认不再需要模板和历史结果，再手动删除对应目录。

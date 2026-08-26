@@ -35,8 +35,50 @@ def test_ci_verifies_macos_installer_before_upload() -> None:
     assert "verify-macos-release.sh release/*.dmg" in workflow
     assert 'test -L "$applications_link"' in verifier
     assert 'test -x "$server_executable"' in verifier
+    assert 'test -x "$ffmpeg_executable"' in verifier
     assert "codesign --verify --deep --strict" in verifier
     assert 'hdiutil verify "$dmg_path"' in verifier
     assert "-noverify" in verifier
     assert 'MUSIC_DNA_AGENT_SKIP_BROWSER=1' in verifier
     assert '"$service_url/_stcore/health"' in verifier
+
+
+def test_ci_builds_and_verifies_native_ffmpeg_before_tag_packaging() -> None:
+    workflow = (PROJECT_ROOT / ".github" / "workflows" / "ci.yml").read_text()
+
+    assert "ffmpeg:" in workflow
+    assert "macos-15-intel" in workflow
+    assert "macos-15" in workflow
+    assert "windows-latest" in workflow
+    assert "build-macos.sh" in workflow
+    assert "build-windows-msys2.sh" in workflow
+    assert "verify_binary.py" in workflow
+    assert "Download verified native FFmpeg" in workflow
+    assert "MUSIC_DNA_REQUIRE_BUNDLED_FFMPEG" in workflow
+    assert "MUSIC_DNA_REQUIRE_PRODUCTION_CONFIG" in workflow
+
+
+def test_windows_release_verifier_checks_config_ffmpeg_and_version() -> None:
+    verifier = (
+        PROJECT_ROOT / "packaging" / "verify-windows-release.ps1"
+    ).read_text(encoding="utf-8")
+
+    assert "Music-DNA-Agent-v0.3.0-beta.1-windows-x64.exe" in verifier
+    assert "verify_release_config.py" in verifier
+    assert "verify_binary.py" in verifier
+    assert "ffmpeg.exe" in verifier
+    assert 'ExpectedVersion = "0.3.0"' in verifier
+
+
+def test_release_bundle_includes_ffmpeg_license_materials() -> None:
+    spec = (PROJECT_ROOT / "packaging" / "music-dna-agent.spec").read_text()
+    license_dir = PROJECT_ROOT / "packaging" / "ffmpeg" / "licenses"
+
+    assert '("packaging/ffmpeg/licenses", "resources/ffmpeg/licenses")' in spec
+    for name in (
+        "COPYING.LGPLv2.1",
+        "LAME_LICENSE.txt",
+        "THIRD_PARTY_NOTICES.md",
+        "SOURCE_INFO.md",
+    ):
+        assert (license_dir / name).is_file()

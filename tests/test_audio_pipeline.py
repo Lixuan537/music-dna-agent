@@ -36,7 +36,9 @@ def test_audio_pipeline_returns_real_features_transcript_and_five_lyrics() -> No
     assert result.transcript.language == "zh"
     assert len(result.lyric_versions) == 5
     assert "No reliable accompaniment" in result.dna.instrument
-    assert "Tempo:" in result.suno_prompt
+    assert "Tempo: Estimated" in result.suno_prompt
+    assert "vocal character is uncertain" in result.suno_prompt
+    assert "clear lead vocal" not in result.suno_prompt
     assert "Negative:" not in result.suno_prompt
     assert "no harsh clipping" in result.negative_prompt
     assert result.lyric_source == "recognized"

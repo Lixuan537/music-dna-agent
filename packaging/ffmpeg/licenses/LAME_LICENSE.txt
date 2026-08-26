@@ -1,0 +1,12 @@
+LAME MP3 Encoder
+================
+
+Music DNA Agent builds LAME 3.100 from its unmodified upstream source and links it only to provide
+MP3 encoding in the bundled FFmpeg executable. LAME is distributed under the GNU Lesser General
+Public License. The complete LGPL 2.1 text is included as `COPYING.LGPLv2.1` in this directory.
+
+Upstream project: https://lame.sourceforge.io/
+Upstream license: https://lame.sourceforge.io/license.txt
+Pinned source and checksum: see SOURCE_INFO.md and ../manifest.json.
+
+LAME is provided without warranty. Music DNA Agent is not affiliated with the LAME project.

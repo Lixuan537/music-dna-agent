@@ -27,4 +27,4 @@ English
 4. Future launches work like any other application.
 
 The Open Anyway button is available for about one hour after the blocked launch.
-This is a Beta build without Apple Developer ID signing and notarization.
+This is the V0.3.0 Beta 1 build without Apple Developer ID signing and notarization.

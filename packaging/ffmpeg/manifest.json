@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "source": {
+    "ffmpeg_version": "9.0.1",
+    "ffmpeg_source_url": "https://ffmpeg.org/releases/ffmpeg-9.0.1.tar.xz",
+    "ffmpeg_source_sha256": "cf38e0e28c7e5605942c4a77755349b0145804a397af37eb1fb4c77cb237f635",
+    "lame_version": "3.100",
+    "lame_source_url": "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz",
+    "lame_source_sha256": "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e"
+  },
+  "builds": {
+    "macos-x86_64": {
+      "platform": "macos",
+      "architecture": "x86_64",
+      "binary_path": "resources/ffmpeg/macos-x86_64/ffmpeg",
+      "binary_sha256": null,
+      "configure_flags": [],
+      "build_environment": "native macOS x86_64 runner",
+      "license": "LGPL-2.1-or-later",
+      "generated_at": null,
+      "status": "PENDING"
+    },
+    "macos-arm64": {
+      "platform": "macos",
+      "architecture": "arm64",
+      "binary_path": "resources/ffmpeg/macos-arm64/ffmpeg",
+      "binary_sha256": null,
+      "configure_flags": [],
+      "build_environment": "native macOS arm64 runner",
+      "license": "LGPL-2.1-or-later",
+      "generated_at": null,
+      "status": "PENDING"
+    },
+    "windows-x64": {
+      "platform": "windows",
+      "architecture": "x86_64",
+      "binary_path": "resources/ffmpeg/windows-x64/ffmpeg.exe",
+      "binary_sha256": null,
+      "configure_flags": [],
+      "build_environment": "Windows x64 MSYS2 MINGW64 runner",
+      "license": "LGPL-2.1-or-later",
+      "generated_at": null,
+      "status": "PENDING"
+    }
+  }
+}

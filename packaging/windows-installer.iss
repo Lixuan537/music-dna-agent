@@ -1,5 +1,5 @@
 #define AppName "Music DNA Agent"
-#define AppVersion "0.2.0"
+#define AppVersion "0.3.0"
 #define AppPublisher "Music DNA Agent"
 #define AppExeName "Music DNA Agent.exe"
 
@@ -7,11 +7,12 @@
 AppId={{F6DA8D2C-3487-45D7-BD53-CDEB798D4D11}
 AppName={#AppName}
 AppVersion={#AppVersion}
+VersionInfoVersion={#AppVersion}
 AppPublisher={#AppPublisher}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 OutputDir=..\release
-OutputBaseFilename=Music-DNA-Agent-Setup
+OutputBaseFilename=Music-DNA-Agent-v0.3.0-beta.1-windows-x64
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible

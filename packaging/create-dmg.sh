@@ -3,8 +3,8 @@ set -eu
 
 architecture="$(uname -m)"
 case "$architecture" in
-  x86_64) output_name="Music-DNA-Agent-Intel.dmg" ;;
-  arm64) output_name="Music-DNA-Agent-Apple-Silicon.dmg" ;;
+  x86_64) output_name="Music-DNA-Agent-v0.3.0-beta.1-macos-intel.dmg" ;;
+  arm64) output_name="Music-DNA-Agent-v0.3.0-beta.1-macos-arm64.dmg" ;;
   *) echo "Unsupported macOS architecture: $architecture" >&2; exit 1 ;;
 esac
 

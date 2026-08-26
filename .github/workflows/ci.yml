@@ -25,18 +25,100 @@ jobs:
       - run: ruff check .
       - run: python packaging/smoke_test.py
 
+  ffmpeg:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15-intel
+            platform_key: macos-x86_64
+            artifact: ffmpeg-macos-x86_64
+            platform: macos
+            architecture: x86_64
+            binary: resources/ffmpeg/macos-x86_64/ffmpeg
+          - os: macos-15
+            platform_key: macos-arm64
+            artifact: ffmpeg-macos-arm64
+            platform: macos
+            architecture: arm64
+            binary: resources/ffmpeg/macos-arm64/ffmpeg
+          - os: windows-latest
+            platform_key: windows-x64
+            artifact: ffmpeg-windows-x64
+            platform: windows
+            architecture: x86_64
+            binary: resources/ffmpeg/windows-x64/ffmpeg.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Build native macOS FFmpeg from pinned sources
+        if: runner.os == 'macOS'
+        run: bash packaging/ffmpeg/build-macos.sh "${{ matrix.architecture }}"
+      - name: Configure pinned MSYS2 MINGW64 toolchain
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: >-
+            base-devel
+            curl
+            make
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-pkgconf
+      - name: Build Windows x64 FFmpeg from pinned sources
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: bash packaging/ffmpeg/build-windows-msys2.sh
+      - name: Verify and record Windows FFmpeg
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: >-
+          python packaging/ffmpeg/verify_binary.py
+          "${{ matrix.binary }}"
+          --manifest "resources/ffmpeg/${{ matrix.platform_key }}/manifest.json"
+          --platform windows
+          --architecture x86_64
+          --record-build
+      - name: Verify generated FFmpeg manifest is complete
+        shell: bash
+        run: >-
+          python packaging/ffmpeg/verify_binary.py
+          "${{ matrix.binary }}"
+          --manifest "resources/ffmpeg/${{ matrix.platform_key }}/manifest.json"
+          --platform "${{ matrix.platform }}"
+          --architecture "${{ matrix.architecture }}"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ${{ matrix.artifact }}
+          path: resources/ffmpeg/${{ matrix.platform_key }}/
+          if-no-files-found: error
+
   build:
-    needs: test
+    needs: [test, ffmpeg]
+    if: >-
+      always() && needs.test.result == 'success' &&
+      (needs.ffmpeg.result == 'success' || needs.ffmpeg.result == 'skipped')
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-latest
             artifact: windows-installer
+            ffmpeg_artifact: ffmpeg-windows-x64
+            ffmpeg_platform: windows-x64
           - os: macos-15-intel
             artifact: macos-intel-dmg
+            ffmpeg_artifact: ffmpeg-macos-x86_64
+            ffmpeg_platform: macos-x86_64
           - os: macos-15
             artifact: macos-apple-silicon-dmg
+            ffmpeg_artifact: ffmpeg-macos-arm64
+            ffmpeg_platform: macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -46,14 +128,44 @@ jobs:
           cache: pip
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e '.[dev]'
+      - name: Download verified native FFmpeg
+        if: needs.ffmpeg.result == 'success'
+        uses: actions/download-artifact@v5
+        with:
+          name: ${{ matrix.ffmpeg_artifact }}
+          path: resources/ffmpeg/${{ matrix.ffmpeg_platform }}
       - run: python packaging/smoke_test.py
+      - name: Validate production release inputs
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          MUSIC_DNA_PRODUCTION_GATEWAY_URL: ${{ vars.MUSIC_DNA_PRODUCTION_GATEWAY_URL }}
+        run: >-
+          python packaging/write_release_config.py
+          --gateway-url "$MUSIC_DNA_PRODUCTION_GATEWAY_URL"
+          --output build/release-config.json
       - run: pyinstaller --noconfirm --clean packaging/music-dna-agent.spec
+        env:
+          MUSIC_DNA_PRODUCTION_GATEWAY_URL: ${{ vars.MUSIC_DNA_PRODUCTION_GATEWAY_URL }}
+          MUSIC_DNA_REQUIRE_BUNDLED_FFMPEG: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}
+          MUSIC_DNA_REQUIRE_PRODUCTION_CONFIG: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}
+      - name: Verify production config in PyInstaller output
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: >-
+          python packaging/verify_release_config.py dist
+          --expected-url "https://api.musicdnaai.com"
       - name: Build Windows installer
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           choco install innosetup --no-progress -y
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "packaging\windows-installer.iss"
+      - name: Verify Windows installer contents
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: >-
+          ./packaging/verify-windows-release.ps1
+          -InstallerPath "release/Music-DNA-Agent-v0.3.0-beta.1-windows-x64.exe"
       - name: Build macOS DMG
         if: runner.os == 'macOS'
         run: sh packaging/create-dmg.sh
