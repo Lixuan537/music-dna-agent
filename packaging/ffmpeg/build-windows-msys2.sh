@@ -14,10 +14,18 @@ if [[ "${MSYSTEM:-}" != "MINGW64" ]] || [[ "$(uname -m)" != "x86_64" ]]; then
 fi
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-for command in curl tar make gcc x86_64-w64-mingw32-gcc nasm python pkg-config; do
+for command in curl tar make gcc ar ranlib strip x86_64-w64-mingw32-gcc nasm python pkg-config; do
   command -v "$command" >/dev/null || { echo "Missing MSYS2 build tool: $command" >&2; exit 1; }
 done
-gcc --version
+for mingw_tool in gcc ar ranlib strip; do
+  mingw_tool_path="$(which "$mingw_tool")"
+  case "$mingw_tool_path" in
+    /mingw64/bin/*) ;;
+    *) echo "Invalid MINGW64 tool path for $mingw_tool: $mingw_tool_path" >&2; exit 1 ;;
+  esac
+  echo "MINGW64_TOOL=$mingw_tool_path"
+  "$mingw_tool" --version
+done
 python --version
 which python
 pkg-config --version
@@ -67,6 +75,9 @@ if ! ./configure \
   --target-os=mingw32 \
   --arch=x86_64 \
   --cross-prefix=x86_64-w64-mingw32- \
+  --ar=ar \
+  --ranlib=ranlib \
+  --strip=strip \
   --disable-shared \
   --enable-static \
   --disable-debug \

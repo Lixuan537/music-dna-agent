@@ -93,10 +93,17 @@ def test_native_ffmpeg_toolchains_are_explicit_and_preflighted() -> None:
     assert "brew install nasm" in workflow
     assert "mingw-w64-x86_64-python" in workflow
     assert "mingw-w64-x86_64-nasm" in workflow
+    assert "mingw-w64-x86_64-binutils" in workflow
     assert "pkg-config --version" in macos
     assert "python3 --version" in macos
     assert "nasm -v" in macos
-    assert "gcc --version" in windows
+    assert '"$mingw_tool" --version' in windows
+    assert "which \"$mingw_tool\"" in windows
+    assert "/mingw64/bin/*" in windows
+    assert "for mingw_tool in gcc ar ranlib strip" in windows
+    assert "x86_64-w64-mingw32-ar" not in windows
+    assert "x86_64-w64-mingw32-ranlib" not in windows
+    assert "x86_64-w64-mingw32-strip" not in windows
     assert "python --version" in windows
     assert "which python" in windows
     assert "pkg-config --version" in windows
@@ -121,6 +128,13 @@ def test_windows_lame_build_is_library_only_and_verified_before_ffmpeg() -> None
     assert 'PKG_CONFIG_PATH="$prefix/lib/pkgconfig"' not in windows
     assert "lame.exe" not in windows
     assert "--enable-libmp3lame" in windows
+    assert "--cross-prefix=x86_64-w64-mingw32-" in windows
+    assert "--ar=ar" in windows
+    assert "--ranlib=ranlib" in windows
+    assert "--strip=strip" in windows
+    assert "--ar=ar" not in macos
+    assert "--ranlib=ranlib" not in macos
+    assert "--strip=strip" not in macos
     assert '--extra-cflags="-O2 -I$prefix/include"' in windows
     assert '--extra-ldflags="-L$prefix/lib"' in windows
     assert 'tail -n 80 "ffbuild/config.log"' in windows
