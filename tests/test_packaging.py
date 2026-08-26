@@ -58,6 +58,29 @@ def test_ci_builds_and_verifies_native_ffmpeg_before_tag_packaging() -> None:
     assert "MUSIC_DNA_REQUIRE_PRODUCTION_CONFIG" in workflow
 
 
+def test_ffmpeg_only_dispatch_cannot_continue_to_installer_build() -> None:
+    workflow = (PROJECT_ROOT / ".github" / "workflows" / "ci.yml").read_text()
+
+    assert "mode:" in workflow
+    assert "- ffmpeg-only" in workflow
+    assert "inputs.mode != 'ffmpeg-only'" in workflow
+    assert "--report" in workflow
+    assert "verification-report.json" in workflow
+    assert "packaging/ffmpeg/PROVENANCE.md" in workflow
+    assert "packaging/ffmpeg/licenses/" in workflow
+
+
+def test_full_dispatch_and_existing_events_keep_installer_flow() -> None:
+    workflow = (PROJECT_ROOT / ".github" / "workflows" / "ci.yml").read_text()
+
+    assert "default: full" in workflow
+    assert "push:" in workflow
+    assert "pull_request:" in workflow
+    assert "Build Windows installer" in workflow
+    assert "Build macOS DMG" in workflow
+    assert "startsWith(github.ref, 'refs/tags/v')" in workflow
+
+
 def test_windows_release_verifier_checks_config_ffmpeg_and_version() -> None:
     verifier = (
         PROJECT_ROOT / "packaging" / "verify-windows-release.ps1"

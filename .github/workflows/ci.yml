@@ -6,12 +6,22 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Workflow mode"
+        required: true
+        default: full
+        type: choice
+        options:
+          - full
+          - ffmpeg-only
 
 permissions:
   contents: read
 
 jobs:
   test:
+    if: github.event_name != 'workflow_dispatch' || inputs.mode != 'ffmpeg-only'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -92,16 +102,22 @@ jobs:
           --manifest "resources/ffmpeg/${{ matrix.platform_key }}/manifest.json"
           --platform "${{ matrix.platform }}"
           --architecture "${{ matrix.architecture }}"
+          --report "resources/ffmpeg/${{ matrix.platform_key }}/verification-report.json"
       - uses: actions/upload-artifact@v5
         with:
           name: ${{ matrix.artifact }}
-          path: resources/ffmpeg/${{ matrix.platform_key }}/
+          path: |
+            resources/ffmpeg/${{ matrix.platform_key }}/
+            packaging/ffmpeg/PROVENANCE.md
+            packaging/ffmpeg/licenses/
           if-no-files-found: error
 
   build:
     needs: [test, ffmpeg]
     if: >-
-      always() && needs.test.result == 'success' &&
+      always() &&
+      (github.event_name != 'workflow_dispatch' || inputs.mode != 'ffmpeg-only') &&
+      needs.test.result == 'success' &&
       (needs.ffmpeg.result == 'success' || needs.ffmpeg.result == 'skipped')
     strategy:
       fail-fast: false

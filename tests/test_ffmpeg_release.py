@@ -103,8 +103,15 @@ def test_valid_binary_metadata_and_manifest_path(monkeypatch, tmp_path: Path) ->
         binary, manifest_path, "macos", "x86_64"
     )
 
-    assert result["sha256"] == binary_sha
+    assert result["binary_sha256"] == binary_sha
     assert result["architecture"] == "x86_64"
+    assert result["ffmpeg_version"] == "9.0.1"
+    assert result["lame_version"] == "3.100"
+    assert result["gpl_enabled"] is False
+    assert result["nonfree_enabled"] is False
+    assert result["libmp3lame_available"] is True
+    assert result["mp3_smoke"] == "PASS"
+    assert result["manifest_status"] == "VERIFIED"
 
 
 def test_mp3_smoke_checks_encoded_output_and_duration(monkeypatch, tmp_path: Path) -> None:

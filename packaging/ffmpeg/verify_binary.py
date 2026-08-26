@@ -130,8 +130,10 @@ def verify_binary(
         raise ValueError(f"Expected {architecture} FFmpeg, found {detected}.")
     version_output = _run(binary, "-version")
     parse_version(version_output)
-    flags = parse_buildconf(_run(binary, "-buildconf"))
-    if "libmp3lame" not in _run(binary, "-hide_banner", "-encoders"):
+    buildconf_output = _run(binary, "-buildconf")
+    flags = parse_buildconf(buildconf_output)
+    encoder_output = _run(binary, "-hide_banner", "-encoders")
+    if "libmp3lame" not in encoder_output:
         raise ValueError("FFmpeg libmp3lame encoder is unavailable.")
     run_mp3_smoke(binary)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -153,7 +155,21 @@ def verify_binary(
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     elif entry.get("binary_sha256") != binary_sha256 or entry.get("status") != "VERIFIED":
         raise ValueError("FFmpeg binary does not match a verified manifest entry.")
-    return {"sha256": binary_sha256, "configure_flags": flags, "architecture": detected}
+    return {
+        "platform": platform_name,
+        "architecture": detected,
+        "ffmpeg_version": FFMPEG_VERSION,
+        "lame_version": "3.100",
+        "version_output": version_output.strip(),
+        "buildconf_output": buildconf_output.strip(),
+        "configure_flags": flags,
+        "binary_sha256": binary_sha256,
+        "gpl_enabled": False,
+        "nonfree_enabled": False,
+        "libmp3lame_available": True,
+        "mp3_smoke": "PASS",
+        "manifest_status": entry.get("status"),
+    }
 
 
 def main() -> None:
@@ -163,6 +179,7 @@ def main() -> None:
     parser.add_argument("--platform", choices=("macos", "windows"), required=True)
     parser.add_argument("--architecture", choices=("x86_64", "arm64"), required=True)
     parser.add_argument("--record-build", action="store_true")
+    parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     try:
         result = verify_binary(
@@ -174,7 +191,13 @@ def main() -> None:
         )
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(str(error)) from None
-    print(f"Verified FFmpeg {FFMPEG_VERSION} {result['architecture']}: {result['sha256']}")
+    if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"Verified FFmpeg {FFMPEG_VERSION} {result['architecture']}: "
+        f"{result['binary_sha256']}"
+    )
 
 
 if __name__ == "__main__":
